@@ -160,7 +160,8 @@ start=$SECONDS
 # The containers cluster (k3s, autoscalers, the IDP's kube credentials in /opt/idp/kube) must be in
 # place before Backstage starts. Verify the exact pushed manifest before using the host-local
 # image ID (which can differ from the runner's) for the installer and running container checks.
-host_image=$(ssh "${ssh_opts[@]}" "$target" bash -s -- "$registry_repo" "$shipped" "$staged_image" <<'REMOTE'
+# ssh joins arguments into one command line, dropping empty ones; quote them so empty values survive.
+host_image=$(ssh "${ssh_opts[@]}" "$target" bash -s -- "$(printf '%q ' "$registry_repo" "$shipped" "$staged_image")" <<'REMOTE'
 set -euo pipefail
 cd /opt/idp
 repo=$1 digest=$2 staged=$3
@@ -178,7 +179,7 @@ REMOTE
 [[ "$host_image" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo 'Could not verify the host image ID' >&2; exit 1; }
 echo "Containers cluster: $((SECONDS - start))s"
 start=$SECONDS
-ssh "${ssh_opts[@]}" "$target" bash -s -- "$host_image" "$staged_image" <<'REMOTE'
+ssh "${ssh_opts[@]}" "$target" bash -s -- "$(printf '%q ' "$host_image" "$staged_image")" <<'REMOTE'
 set -euo pipefail
 cd /opt/idp
 expected=$1
